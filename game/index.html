@@ -3,20 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>THE LAKE REMEMBERS — release it, hunt it bigger tomorrow</title>
-<link rel="icon" href="data:,">
+<title>THE LAKE REMEMBERS — Release = +40% Tomorrow</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="stage">
-  <canvas id="lake" width="1280" height="800" aria-label="The Lake Remembers fishing game"></canvas>
-  <p id="fallback">THE LAKE REMEMBERS needs JavaScript and canvas: hold SPACE to cast,
-  strike on the bite, reel in the green zone, then keep for coins — or release
-  the fish named, 40% heavier tomorrow.</p>
-</main>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="cv" width="1280" height="800"></canvas>
+
+    <!-- top counters -->
+    <div id="topbar" class="panel"></div>
+
+    <!-- title / law banner -->
+    <div id="title" class="panel">
+      <div class="tname">THE LAKE REMEMBERS</div>
+      <div class="tlaw">RELEASE = <b>+40% TOMORROW</b> &nbsp;·&nbsp; KEEP 3 = <b>THE LAKE GOES QUIET</b></div>
+      <div class="tsub">Every released fish is a named neighbour. It comes back bigger, to the same spot. Every kept fish makes that spot wary.</div>
+    </div>
+
+    <!-- spot tabs -->
+    <div id="spots"></div>
+
+    <!-- right rail -->
+    <div id="rail">
+      <div class="panel rpanel" id="ledgerPanel">
+        <div class="ph">📒 MEMORY LEDGER <span class="phr" id="ledgerCount"></span></div>
+        <div id="ledger"></div>
+      </div>
+      <div class="panel rpanel" id="logPanel">
+        <div class="ph">🐟 CATCH LOG <span class="phr" id="logWorth"></span></div>
+        <div id="log"></div>
+      </div>
+      <div class="panel rpanel" id="contractPanel">
+        <div class="ph">📜 CONTRACTS <span class="phr">paid on completion</span></div>
+        <div id="contracts"></div>
+      </div>
+      <div class="panel rpanel" id="leaguePanel">
+        <div class="ph">🏆 RIVAL LEAGUE <span class="phr" id="leagueDay"></span></div>
+        <div id="league"></div>
+      </div>
+      <div id="railBtns">
+        <button id="shopBtn" class="bigbtn">🛒 SHOP</button>
+        <button id="sellBtn" class="bigbtn gold">💰 SELL ALL</button>
+        <button id="dayBtn" class="bigbtn">🌙 END DAY</button>
+      </div>
+    </div>
+
+    <!-- dilemma / target card -->
+    <div id="dilemma" class="panel"></div>
+
+    <!-- bottom fight + tackle bar -->
+    <div id="bottom" class="panel">
+      <div id="fightBox">
+        <div class="frow"><span class="flab">LINE TENSION</span><span id="tensionState" class="fstate"></span></div>
+        <div class="bar" id="tensionBar"><div class="greenZone"></div><div class="fill" id="tensionFill"></div><div class="needle" id="tensionNeedle"></div></div>
+        <div class="frow"><span class="flab">FISH STAMINA</span><span id="staminaState" class="fstate"></span></div>
+        <div class="bar" id="staminaBar"><div class="fill stam" id="staminaFill"></div></div>
+        <div class="frow small"><span id="distRead"></span><span id="hookRead"></span></div>
+      </div>
+      <div id="tackleBox">
+        <div class="frow"><span class="flab">LURES / BAIT</span><span class="fstate" id="lureHint">click or 1–7 · Q cycles</span></div>
+        <div id="lures"></div>
+        <div id="rodRead"></div>
+      </div>
+      <div id="castBox">
+        <div class="frow"><span class="flab">CAST POWER</span><span class="fstate" id="castState">hold SPACE</span></div>
+        <div class="bar" id="castBar"><div class="fill cast" id="castFill"></div></div>
+        <div id="help">HOLD space / mouse = charge &amp; reel · release = cast / brace<br>A / D steer · K keep · R release · S shop · N end day</div>
+      </div>
+    </div>
+
+    <!-- footer breadth strip -->
+    <div id="footer"></div>
+
+    <!-- overlays -->
+    <div id="overlay" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+    <div id="biteFlash" class="hidden">!</div>
+  </div>
+</div>
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/render.js"></script>
+<script src="js/hud.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

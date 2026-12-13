@@ -1,78 +1,51 @@
+// WebAudio bleeps — no assets, created lazily on first user gesture.
 'use strict';
-/* THE LAKE REMEMBERS — synthesized sound, no audio files.
-   A tiny WebAudio kit: every effect is oscillators + filtered noise,
-   created lazily on the first user gesture so browsers allow it. */
-window.LakeAudio = (() => {
-  let ctx = null;
-  let master = null;
-
+const SFX = (() => {
+  let ctx = null, master = null;
   function ensure() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    ctx = new AC();
-    master = ctx.createGain();
-    master.gain.value = 0.5;
-    master.connect(ctx.destination);
-    return true;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = 0.16; master.connect(ctx.destination);
+      return true;
+    } catch (e) { return false; }
   }
-
   function tone(freq, dur, type, vol, slideTo, delay) {
-    if (!ensure()) return;
+    if (!ctx) return;
     const t0 = ctx.currentTime + (delay || 0);
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
-    gain.gain.setValueAtTime(vol || 0.2, t0);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain); gain.connect(master);
-    osc.start(t0); osc.stop(t0 + dur + 0.02);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+    g.gain.setValueAtTime(vol || 0.5, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
   }
-
-  // Filtered noise burst — splashes, line hiss, reel clicks.
-  function noise(dur, vol, lowpass, delay, sweepTo) {
-    if (!ensure()) return;
-    const t0 = ctx.currentTime + (delay || 0);
-    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
-    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(lowpass || 900, t0);
-    if (sweepTo) filter.frequency.exponentialRampToValueAtTime(sweepTo, t0 + dur);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(vol || 0.25, t0);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(filter); filter.connect(gain); gain.connect(master);
-    src.start(t0);
+  function noise(dur, vol, freq) {
+    if (!ctx) return;
+    const n = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq || 900;
+    const g = ctx.createGain(); g.gain.value = vol || 0.4;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
   }
-
   return {
-    unlock() { ensure(); },
-    cast()   { noise(0.35, 0.12, 2400, 0, 500); tone(620, 0.3, 'sine', 0.05, 240); },
-    splash(big) {
-      noise(big ? 0.7 : 0.4, big ? 0.4 : 0.22, 1100, 0, 300);
-      tone(big ? 160 : 220, 0.35, 'sine', 0.14, 70);
-      noise(0.25, 0.1, 2600, 0.08, 900);
-    },
-    bite()   { tone(880, 0.12, 'triangle', 0.22); tone(1174, 0.18, 'triangle', 0.22, null, 0.1); noise(0.2, 0.18, 1400); },
-    hook()   { tone(300, 0.2, 'square', 0.08, 520); noise(0.3, 0.2, 1800, 0, 600); },
-    reel()   { noise(0.06, 0.05, 3400); },
-    surge()  { noise(0.5, 0.28, 900, 0, 2400); tone(120, 0.45, 'sawtooth', 0.05, 190); },
-    creak()  { tone(90 + Math.random() * 60, 0.16, 'sawtooth', 0.045, 60); },
-    caught() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.32, 'triangle', 0.16, null, i * 0.09)); },
-    coins()  { [1318, 1568, 2093].forEach((f, i) => tone(f, 0.22, 'sine', 0.14, null, i * 0.06)); },
-    release(){ tone(392, 0.5, 'sine', 0.14, 587); noise(0.6, 0.16, 800, 0.15, 300); },
-    snap()   { noise(0.12, 0.35, 4200); tone(1400, 0.25, 'square', 0.07, 300); },
-    escape() { tone(440, 0.4, 'sine', 0.12, 196); noise(0.4, 0.14, 1000, 0, 350); },
-    click()  { tone(740, 0.07, 'triangle', 0.1); },
-    buy()    { tone(987, 0.14, 'triangle', 0.14); tone(1318, 0.24, 'triangle', 0.14, null, 0.08); },
-    denied() { tone(196, 0.25, 'square', 0.07, 147); },
-    night()  { [330, 262, 220].forEach((f, i) => tone(f, 0.7, 'sine', 0.1, null, i * 0.22)); },
+    ensure,
+    cast() { tone(500, 0.28, 'sine', 0.25, 1100); },
+    splash(big) { noise(big ? 0.5 : 0.25, big ? 0.7 : 0.35, big ? 700 : 1200); },
+    bite() { tone(880, 0.09, 'square', 0.3); tone(1320, 0.12, 'square', 0.3, null, 0.09); },
+    hook(perfect) { tone(perfect ? 1560 : 1040, 0.18, 'triangle', 0.5, perfect ? 2090 : 780); noise(0.2, 0.3, 800); },
+    surge() { tone(180, 0.35, 'sawtooth', 0.28, 90); },
+    reel() { tone(1400 + Math.random() * 400, 0.03, 'square', 0.06); },
+    land() { noise(0.45, 0.6, 650); [523, 659, 784].forEach((f, i) => tone(f, 0.22, 'triangle', 0.4, null, i * 0.09)); },
+    coins() { [988, 1319, 1568].forEach((f, i) => tone(f, 0.16, 'square', 0.22, null, i * 0.07)); },
+    release() { tone(660, 0.4, 'sine', 0.35, 990); noise(0.3, 0.25, 1000); },
+    snap() { noise(0.12, 0.7, 3000); tone(220, 0.3, 'sawtooth', 0.3, 60, 0.03); },
+    buy() { tone(784, 0.12, 'square', 0.25); tone(1175, 0.2, 'square', 0.25, null, 0.09); },
+    deny() { tone(196, 0.2, 'square', 0.3, 147); },
+    fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.32, 'triangle', 0.45, null, i * 0.13)); },
+    ui() { tone(700, 0.05, 'sine', 0.15); },
   };
 })();
