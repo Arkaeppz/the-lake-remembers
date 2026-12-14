@@ -67,10 +67,10 @@ const HUD = (() => {
 
     // catch log
     $('logWorth').textContent = 'worth 🪙 ' + G.log.reduce((a, e) => a + (e.coins || 0), 0);
-    setHTML('log', G.log.length ? G.log.slice(0, 5).map(e => {
+    setHTML('log', G.log.length ? G.log.slice(0, 4).map(e => {
       const sp = DATA.species[e.speciesId];
       return `<div class="row"><div><span class="nm">${e.name ? '“' + e.name + '” ' : ''}${sp.name}</span>
-        <span class="sub">${e.kg.toFixed(2)} kg · ${Math.round(e.cm)} cm · ${rarityStars(sp.rarity)}</span></div>
+        <span class="sub">${e.kg.toFixed(2)} kg · ${rarityStars(sp.rarity)}</span></div>
         <span class="amt ${e.action === 'kept' ? 'gold' : ''}">${e.action === 'kept' ? '+' + e.coins + 'c' : 'released ↩'}</span></div>`;
     }).join('') : '<div class="row"><span class="sub">No catches yet today.</span></div>');
 
@@ -89,9 +89,10 @@ const HUD = (() => {
       .concat([{ name: 'YOU', sub: 'the one who releases', coins: G.coins, me: true }])
       .sort((a, b) => b.coins - a.coins);
     $('leagueDay').textContent = 'day ' + G.day + ' standings';
-    setHTML('league', table.map((r, i) =>
-      `<div class="row leagueRow ${r.me ? 'me' : ''}"><div><span class="nm">${i + 1}. ${r.name}</span> <span class="sub">${r.sub}</span></div>
-       <span class="amt ${r.me ? 'gold' : 'dim'}">🪙 ${r.coins}</span></div>`).join(''));
+    const shown = table.slice(0, 5);
+    if (!shown.some(r => r.me)) shown[4] = table.find(r => r.me);
+    setHTML('league', shown.map(r => { const i = table.indexOf(r); return `<div class="row leagueRow ${r.me ? 'me' : ''}"><div><span class="nm">${i + 1}. ${r.name}</span> <span class="sub">${r.sub}</span></div>
+       <span class="amt ${r.me ? 'gold' : 'dim'}">🪙 ${r.coins}</span></div>`; }).join(''));
 
     // lure slots: 7-slot window over the 14 lures, follows selection
     const start = Math.max(0, Math.min(DATA.lures.length - 7, G.lure - 3));
@@ -120,12 +121,12 @@ const HUD = (() => {
     if (cache.dilemma === sig) return;
     cache.dilemma = sig;
     el.innerHTML =
-      `<div class="dk">${landed ? '🎉 LANDED — THE LAKE IS WATCHING' : '⚔️ ON THE LINE — IF YOU LAND IT, CHOOSE'} · ${rarityStars(sp.rarity)}</div>
-       <div class="dn">${f.name ? '“' + f.name + '” · ' : ''}${sp.name}</div>
-       <div class="dm">${f.kg.toFixed(2)} kg · ${Math.round(f.cm)} cm · ${DATA.spots[f.spot].name}${f.returning ? ' · <b style="color:#9fe8a8">returned +40% as promised</b>' : ''}</div>
+      `<div class="dhead"><span class="dn">${f.name ? '“' + f.name + '” · ' : ''}${sp.name}</span>
+       <span class="dk">${landed ? '🎉 LANDED — CHOOSE' : '⚔️ ON THE LINE — CHOOSE'} · ${rarityStars(sp.rarity)}</span></div>
+       <div class="dm">${f.kg.toFixed(2)} kg · ${Math.round(f.cm)} cm · ${DATA.spots[f.spot].name}${f.returning ? ' · <b style="color:#9fe8a8">returned +40% as promised</b>' : ''} · if you land it, the lake remembers either way</div>
        <div class="dbtns">
-         <button class="dbtn keep" id="keepBtn" ${landed ? '' : 'disabled'}>KEEP · +${f.coins}c now<small>${DATA.spots[f.spot].name} grows wary · kept ${G.keptToday}/3${G.keptToday >= 2 ? ' · ⚠ next keep silences the lake' : ''}</small></button>
-         <button class="dbtn rel" id="relBtn" ${landed ? '' : 'disabled'}>RELEASE · returns ${tomorrow.toFixed(2)} kg<small>named in the ledger · worth ~${tomorrowCoins}c tomorrow · streak ×${G.streak + 1}</small></button>
+         <button class="dbtn keep" id="keepBtn" ${landed ? '' : 'disabled'}>KEEP · +${f.coins}c now<small>${DATA.spots[f.spot].name} grows wary · kept ${G.keptToday}/3${G.keptToday >= 2 ? ' · ⚠ next keep = quiet' : ''}</small></button>
+         <button class="dbtn rel" id="relBtn" ${landed ? '' : 'disabled'}>RELEASE · returns ${tomorrow.toFixed(2)} kg<small>named in ledger · ~${tomorrowCoins}c tomorrow · streak ×${G.streak + 1}</small></button>
        </div>`;
     if (landed) { $('keepBtn').onclick = () => H.onKeep(); $('relBtn').onclick = () => H.onRelease(); }
   }
@@ -136,7 +137,7 @@ const HUD = (() => {
     $('tensionFill').style.width = tension + '%';
     $('tensionNeedle').style.left = `calc(${tension}% - 1px)`;
     const ts = $('tensionState');
-    if (G.phase === 'fighting' && f.surge > 0) { ts.textContent = '⚠ SURGE — RELEASE TO BRACE!'; ts.className = 'fstate surge'; }
+    if (G.phase === 'fighting' && f.surge > 0) { ts.textContent = '⚠ SURGE — EASE OFF!'; ts.className = 'fstate surge'; }
     else if (G.phase === 'fighting') {
       ts.className = 'fstate';
       ts.textContent = tension > 82 ? '🔴 DANGER — line about to snap' : tension >= 38 && tension <= 72 ? '🟢 GREEN — perfect pressure' : tension < 20 ? '⚪ SLACK — reel!' : '🟡 holding';
